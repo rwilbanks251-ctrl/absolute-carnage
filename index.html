@@ -68,7 +68,18 @@ body:not(.is-login) main{flex:1 0 auto}
 .steps{margin:0;padding-left:20px;font-size:15px;display:flex;flex-direction:column;gap:8px}
 /* login screen gets the install button too */
 .login .installlink{background:none;border:0;color:#b9b0bd;text-decoration:underline;cursor:pointer;font-size:13px;padding:4px 0;align-self:center}
-.buzzframe{display:block;width:100%;height:calc(100dvh - 72px);min-height:420px;border:0;border-radius:10px;background:#000}
+.timer{display:flex;flex-direction:column;align-items:center;gap:18px;padding:18px 0 8px;text-align:center}
+.tclock{font-family:var(--f-display);font-size:clamp(96px,30vw,230px);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.timer.run .tclock{color:var(--ink)}.timer.last .tclock{color:var(--carnage)}.timer.done .tclock{color:var(--carnage)}
+.tpresets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:420px}
+.tpresets button{font:700 16px var(--f-cond);text-transform:uppercase;letter-spacing:.06em;padding:12px 6px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.tpresets button[aria-pressed="true"]{background:var(--band);color:var(--band-ink);border-color:var(--band)}
+.tctl{display:flex;gap:10px;width:100%;max-width:420px}
+.tctl button{flex:1;font:700 22px var(--f-cond);text-transform:uppercase;letter-spacing:.08em;padding:18px 8px;border-radius:12px;border:0;cursor:pointer}
+.tgo{background:var(--carnage);color:var(--carnage-ink)}.treset{background:var(--surface-2);color:var(--ink)}
+.tnote{max-width:420px}
+#home{display:flex;flex-direction:column;gap:14px}
+#home h2{margin-bottom:-6px}
 body.buzz main .wrap{padding-block:8px 8px}
 nav .navlink{color:var(--orange);font-family:var(--f-cond);font-weight:700;font-size:16px;text-transform:uppercase;letter-spacing:.1em;padding:10px 14px 12px;white-space:nowrap;text-decoration:none;border-bottom:3px solid transparent}
 nav .navlink:hover{border-bottom-color:var(--orange)}
@@ -318,7 +329,16 @@ label > input,label > select,label > textarea{font-family:var(--f-body);text-tra
       </section>
 
       <section id="view-buzzer" hidden>
-        <iframe id="buzzFrame" class="buzzframe" title="Buzzer" allow="autoplay; fullscreen; screen-wake-lock" referrerpolicy="no-referrer"></iframe>
+        <div class="timer" id="timer">
+          <div class="tclock" id="tClock" aria-live="off">1:00</div>
+          <div class="tpresets" role="group" aria-label="Countdown length">
+            <button type="button" data-s="10">10 sec</button><button type="button" data-s="30">30 sec</button>
+            <button type="button" data-s="60" aria-pressed="true">1 min</button><button type="button" data-s="120">2 min</button>
+            <button type="button" data-s="180">3 min</button><button type="button" data-s="300">5 min</button>
+          </div>
+          <div class="tctl"><button type="button" class="tgo" id="tGo">Start</button><button type="button" class="treset" id="tReset">Reset</button></div>
+          <div class="meta tnote">"Ten seconds" call, then a beep every second, then the horn at zero. Turn the volume up.</div>
+        </div>
       </section>
 
       <section id="view-roster" hidden>
@@ -437,8 +457,8 @@ label > input,label > select,label > textarea{font-family:var(--f-body);text-tra
   <div class="dactions"><button type="button" class="btn ghost" id="meOut">Log out</button><div class="spacer"></div><button type="button" class="btn ghost" data-close>Close</button><button type="submit" class="btn" id="meSave">Change password</button></div>
 </form></dialog>
 
-<script src="config.js?v=15"></script>
+<script src="config.js?v=16"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>
