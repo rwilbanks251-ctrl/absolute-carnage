@@ -423,7 +423,7 @@
             e.type === "practice" ? el("div", { class: "tile paint" }, el("small", { text: "Paint to buy" }),
               el("b", { text: e.paint_cases != null ? e.paint_cases + (e.paint_cases === 1 ? " case" : " cases") : "–" }),
               el("span", { text: e.paint_cases != null ? "Set by the admins" : "Not set yet" })) : null),
-          mapRow("Field", e.location), mapRow("Stay", e.lodging, e.lodging_url),
+          el("div", { class: "maps" }, mapRow("Field", e.location), mapRow("Stay", e.lodging, e.lodging_url)),
           e.notes ? el("div", { class: "notes", text: e.notes }) : null)));
     });
     const latest = [...S.posts].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
