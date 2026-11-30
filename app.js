@@ -114,7 +114,6 @@
     for (const s of ["home","schedule","bulletin","attendance","roster","buzzer"]) $("#view-" + s).hidden = s !== v;
     document.body.classList.toggle("buzz", v === "buzzer");
     // the buzzer page loads inside the site the first time its tab is opened, already unlocked
-    if (v === "buzzer" && !$("#buzzFrame").src) openBuzzer();
     try { localStorage.setItem("ac.view", v); } catch (e) {}
   }
   document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => {
@@ -145,31 +144,63 @@
     }
   }));
 
-  // ---------- buzzer: unlock it for logged-in players ----------
-  // The buzzer page is encrypted; its lock screen auto-opens when localStorage holds the derived key
-  // ("nxl_lock_key"). Both sites share the github.io origin, so we derive that key here from the
-  // password kept in the team database (logged-in players only) and the buzzer's current salt.
-  const BUZZ_URL = "https://rwilbanks251-ctrl.github.io/baller-buzzer/";
-  async function openBuzzer() {
-    const frame = $("#buzzFrame");
+  // ---------- buzzer: simple countdown ----------
+  // Preset countdowns (no score). The last 10 seconds use the official NXL (Slae Sounds) clip that the
+  // buzzer site already hosts: the "ten seconds" call, one beep per second 9..1, then the horn at zero -
+  // the same slices the NXL scoreboard cuts from ten_seconds.mp3, scheduled on the Web Audio clock.
+  const BUZZ_SND = "https://rwilbanks251-ctrl.github.io/baller-buzzer/sounds/ten_seconds.mp3";
+  const SL = { phrase: [0, 0.95], beep: [1.57, 1.85], horn: [9.45, 11.01] }, HORN_LEAD = 0.06;
+  const T = { total: 60, left: 60, endAt: 0, tick: null, srcs: [], lock: null };
+  let actx = null, abuf = null;
+  const fmtClock = (s) => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+  async function audioReady() {
     try {
-      const page = await (await fetch(BUZZ_URL + "?nc=" + Date.now(), { cache: "no-store" })).text();
-      const salt = (page.match(/const SALT="([^"]+)"/) || [])[1], iter = Number((page.match(/ITER=(\d+)/) || [])[1]);
-      let stored = null; try { stored = JSON.parse(localStorage.getItem("ac.buzz") || "null"); } catch (e) {}
-      if (salt && iter && !(stored && stored.salt === salt && localStorage.getItem("nxl_lock_key"))) {
-        const { data } = await sb.from("app_config").select("value").eq("key", "buzzer_password").maybeSingle();
-        if (data && data.value) {
-          const b64 = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-          const km = await crypto.subtle.importKey("raw", new TextEncoder().encode(data.value), "PBKDF2", false, ["deriveKey"]);
-          const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(salt), iterations: iter, hash: "SHA-256" },
-            km, { name: "AES-GCM", length: 256 }, true, ["decrypt"]);
-          localStorage.setItem("nxl_lock_key", JSON.stringify(await crypto.subtle.exportKey("jwk", key)));
-          localStorage.setItem("ac.buzz", JSON.stringify({ salt }));
-        }
-      }
-    } catch (e) { /* worst case the buzzer shows its own lock screen */ }
-    frame.src = BUZZ_URL;
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === "suspended") await actx.resume();
+      if (!abuf) abuf = await actx.decodeAudioData(await (await fetch(BUZZ_SND)).arrayBuffer());
+      return true;
+    } catch (e) { notice("The buzzer sound didn't load. The clock still runs; check the connection.", "warn"); return false; }
   }
+  function cueAll(left) {           // schedule every remaining cue relative to now
+    stopCues(); if (!abuf) return;
+    const t0 = actx.currentTime;
+    const cue = (slice, atLeft) => {
+      const when = t0 + left - atLeft, skip = Math.max(0, t0 - when);
+      if (skip >= slice[1] - slice[0]) return;
+      const s = actx.createBufferSource(); s.buffer = abuf; s.connect(actx.destination);
+      s.start(Math.max(when, t0), slice[0] + skip, slice[1] - slice[0] - skip); T.srcs.push(s);
+    };
+    if (T.total >= 10) cue(SL.phrase, 10);
+    for (let k = 9; k >= 1; k--) cue(SL.beep, k);
+    cue(SL.horn, HORN_LEAD);
+  }
+  function stopCues() { T.srcs.forEach(s => { try { s.stop(); } catch (e) {} }); T.srcs = []; }
+  function paintTimer() {
+    $("#tClock").textContent = fmtClock(T.left);
+    const box = $("#timer"), run = !!T.tick;
+    box.classList.toggle("run", run); box.classList.toggle("last", run && T.left <= 10); box.classList.toggle("done", !run && T.left <= 0);
+    $("#tGo").textContent = run ? "Pause" : (T.left < T.total && T.left > 0 ? "Resume" : "Start");
+  }
+  async function wake(on) {
+    try { if (on && navigator.wakeLock) T.lock = await navigator.wakeLock.request("screen"); else if (!on && T.lock) { await T.lock.release(); T.lock = null; } } catch (e) {}
+  }
+  function pauseTimer() { clearInterval(T.tick); T.tick = null; stopCues(); wake(false); paintTimer(); }
+  async function startTimer() {
+    if (T.left <= 0) T.left = T.total;
+    await audioReady();                       // first tap unlocks audio on phones
+    T.endAt = Date.now() + T.left * 1000; cueAll(T.left); wake(true);
+    T.tick = setInterval(() => {
+      T.left = (T.endAt - Date.now()) / 1000;
+      if (T.left <= 0) { T.left = 0; clearInterval(T.tick); T.tick = null; T.srcs = []; wake(false); }
+      paintTimer();
+    }, 100);
+    paintTimer();
+  }
+  function setTimer(sec) { pauseTimer(); T.total = T.left = sec; document.querySelectorAll(".tpresets button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.s === sec))); paintTimer(); }
+  document.querySelectorAll(".tpresets button").forEach(b => b.addEventListener("click", () => setTimer(+b.dataset.s)));
+  $("#tGo").addEventListener("click", () => T.tick ? pauseTimer() : startTimer());
+  $("#tReset").addEventListener("click", () => setTimer(T.total));
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && T.tick) wake(true); });
 
   // ---------- data ----------
   async function loadTable(t) {
@@ -318,16 +349,18 @@
   }
 
   // ---------- home (landing) ----------
-  function nextEvent() {
+  function nextEvent(type) {
     const now = Date.now();
-    return S.events.filter(e => !isPastDay(e) && (e.date !== ymd(new Date()) || !e.start_time || evDate(e).getTime() > now - 5 * 3600e3))
+    return S.events.filter(e => (!type || e.type === type) && !isPastDay(e) && (e.date !== ymd(new Date()) || !e.start_time || evDate(e).getTime() > now - 5 * 3600e3))
       .sort((a, b) => evDate(a) - evDate(b))[0] || null;
   }
   function renderHome() {
     const box = $("#home"); box.replaceChildren();
-    const e = nextEvent();
-    if (!e) box.append(el("div", { class: "empty" }, el("b", { text: "Nothing on the schedule" }), isAdmin() ? "Add the next practice or tournament on the Schedule tab." : "Admins add practices and tournaments on the Schedule tab."));
-    else {
+    // Home shows the next practice AND the next tournament, soonest first.
+    const next = ["practice", "tournament"].map(t => [t, nextEvent(t)]);
+    if (next.every(([, e]) => !e)) box.append(el("div", { class: "empty" }, el("b", { text: "Nothing on the schedule" }), isAdmin() ? "Add the next practice or tournament on the Schedule tab." : "Admins add practices and tournaments on the Schedule tab."));
+    else next.sort((x, y) => (x[1] ? evDate(x[1]) : Infinity) - (y[1] ? evDate(y[1]) : Infinity)).forEach(([t, e]) => {
+      if (!e) { box.append(el("div", { class: "empty" }, el("b", { text: t === "practice" ? "No practice scheduled" : "No tournament scheduled" }))); return; }
       const d = evDate(e);
       // Weather only shows when there is a real forecast (no placeholder when it's too far out or unavailable).
       const wxTile = el("div", { class: "tile", hidden: true });
@@ -352,7 +385,7 @@
               el("span", { text: e.paint_cases != null ? "Set by the admins" : "Not set yet" })) : null),
           mapRow("Field", e.location), mapRow("Stay", e.lodging, e.lodging_url),
           e.notes ? el("div", { class: "notes", text: e.notes }) : null)));
-    }
+    });
     const latest = [...S.posts].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
     box.append(el("h2", { text: "Latest on the bulletin" }));
     box.append(latest
