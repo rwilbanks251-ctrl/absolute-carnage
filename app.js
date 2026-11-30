@@ -113,6 +113,7 @@
     document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.view === v)));
     for (const s of ["home","schedule","bulletin","attendance","roster","buzzer"]) $("#view-" + s).hidden = s !== v;
     document.body.classList.toggle("buzz", v === "buzzer");
+    document.body.classList.toggle("v-home", v === "home");
     // the buzzer page loads inside the site the first time its tab is opened, already unlocked
     try { localStorage.setItem("ac.view", v); } catch (e) {}
   }
