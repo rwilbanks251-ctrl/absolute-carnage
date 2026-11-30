@@ -328,8 +328,7 @@
     const e = nextEvent();
     if (!e) box.append(el("div", { class: "empty" }, el("b", { text: "Nothing on the schedule" }), isAdmin() ? "Add the next practice or tournament on the Schedule tab." : "Admins add practices and tournaments on the Schedule tab."));
     else {
-      const d = evDate(e), rs = S.rsvps.filter(r => r.event_id === e.id), mine = myRsvp(e.id);
-      const pend = rsvpPending && rsvpPending.eid === e.id, shown = pend ? "out" : (mine && mine.status);
+      const d = evDate(e);
       // Weather only shows when there is a real forecast (no placeholder when it's too far out or unavailable).
       const wxTile = el("div", { class: "tile", hidden: true });
       weatherFor(e).then(w => {
@@ -352,10 +351,7 @@
               el("b", { text: e.paint_cases != null ? e.paint_cases + (e.paint_cases === 1 ? " case" : " cases") : "–" }),
               el("span", { text: e.paint_cases != null ? "Set by the admins" : "Not set yet" })) : null),
           mapRow("Field", e.location), mapRow("Stay", e.lodging, e.lodging_url),
-          e.notes ? el("div", { class: "notes", text: e.notes }) : null,
-          el("div", { class: "rsvp", role: "group", "aria-label": "Your RSVP" },
-            [["in","I'm in"],["out","Can't make it"]].map(([v, t]) => el("button", { type: "button", "data-v": v, "aria-pressed": String(shown === v), disabled: S.me ? null : true, onclick: () => pickRsvp(e.id, mine, v) }, t))),
-          pend ? rsvpReasonBox(e.id) : (mine && mine.status === "out" && mine.reason ? el("div", { class: "reason-text", text: "Your reason: " + mine.reason }) : null))));
+          e.notes ? el("div", { class: "notes", text: e.notes }) : null)));
     }
     const latest = [...S.posts].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
     box.append(el("h2", { text: "Latest on the bulletin" }));
