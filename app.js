@@ -144,51 +144,51 @@
     }
   }));
 
-  // ---------- buzzer: simple countdown ----------
-  // Preset countdowns (no score). The last 10 seconds use the official NXL (Slae Sounds) clip that the
-  // buzzer site already hosts: the "ten seconds" call, one beep per second 9..1, then the horn at zero -
-  // the same slices the NXL scoreboard cuts from ten_seconds.mp3, scheduled on the Web Audio clock.
+  // ---------- buzzer: shared countdown + horn ----------
+  // Preset countdowns, no score. ONE timer is shared by every logged-in phone (table timer_state, live):
+  // a preset / Start / Pause / Reset on any phone drives them all, like the NXL buzzer's remote mode.
+  // The phone at the amp has Sound ON and is the horn; the rest stay Sound OFF and act as remotes.
+  // The horn is the official NXL (Slae Sounds) horn, sliced from the clip the buzzer site already hosts.
   const BUZZ_SND = "https://rwilbanks251-ctrl.github.io/baller-buzzer/sounds/ten_seconds.mp3";
-  const SL = { phrase: [0, 0.95], beep: [1.57, 1.85], horn: [9.45, 11.01] }, HORN_LEAD = 0.06;
-  const T = { total: 60, left: 60, endAt: 0, tick: null, srcs: [], lock: null };
+  const HORN = [9.45, 11.01], HORN_LEAD = 0.06;      // horn slice in that file; its onset sits 0.06 s in
+  const DEVICE = Math.random().toString(36).slice(2, 10);
+  const T = { total: 60, left: 60, endAt: 0, tick: null, srcs: [], lock: null, sound: true };
+  try { T.sound = localStorage.getItem("ac.timerSound") !== "off"; } catch (e) {}
   let actx = null, abuf = null;
   const fmtClock = (s) => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
-  async function audioReady() {
+  const armed = () => !!(actx && abuf && actx.state === "running");
+  async function audioReady() {                        // must run inside a tap the first time (phones)
     try {
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-      if (actx.state === "suspended") await actx.resume();
+      if (actx.state !== "running") await actx.resume();
       if (!abuf) abuf = await actx.decodeAudioData(await (await fetch(BUZZ_SND)).arrayBuffer());
-      return true;
-    } catch (e) { notice("The buzzer sound didn't load. The clock still runs; check the connection.", "warn"); return false; }
-  }
-  function cueAll(left) {           // schedule every remaining cue relative to now
-    stopCues(); if (!abuf) return;
-    const t0 = actx.currentTime;
-    const cue = (slice, atLeft) => {
-      const when = t0 + left - atLeft, skip = Math.max(0, t0 - when);
-      if (skip >= slice[1] - slice[0]) return;
-      const s = actx.createBufferSource(); s.buffer = abuf; s.connect(actx.destination);
-      s.start(Math.max(when, t0), slice[0] + skip, slice[1] - slice[0] - skip); T.srcs.push(s);
-    };
-    if (T.total >= 10) cue(SL.phrase, 10);
-    for (let k = 9; k >= 1; k--) cue(SL.beep, k);
-    cue(SL.horn, HORN_LEAD);
+    } catch (e) { notice("The horn sound didn't load. The clock still runs; check the connection.", "warn"); }
+    return armed();
   }
   function stopCues() { T.srcs.forEach(s => { try { s.stop(); } catch (e) {} }); T.srcs = []; }
+  function cueHorn(left) {
+    stopCues(); if (!T.sound || !armed()) return;
+    const t0 = actx.currentTime, when = t0 + left - HORN_LEAD, skip = Math.max(0, t0 - when);
+    if (skip >= HORN[1] - HORN[0]) return;
+    const s = actx.createBufferSource(); s.buffer = abuf; s.connect(actx.destination);
+    s.start(Math.max(when, t0), HORN[0] + skip, HORN[1] - HORN[0] - skip); T.srcs.push(s);
+  }
+  async function wake(on) {
+    try { if (on && navigator.wakeLock) T.lock = await navigator.wakeLock.request("screen"); else if (!on && T.lock) { await T.lock.release(); T.lock = null; } } catch (e) {}
+  }
   function paintTimer() {
     $("#tClock").textContent = fmtClock(T.left);
     const box = $("#timer"), run = !!T.tick;
     box.classList.toggle("run", run); box.classList.toggle("last", run && T.left <= 10); box.classList.toggle("done", !run && T.left <= 0);
     $("#tGo").textContent = run ? "Pause" : (T.left < T.total && T.left > 0 ? "Resume" : "Start");
+    document.querySelectorAll(".tpresets button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.s === T.total)));
+    const sb_ = $("#tSound");
+    sb_.textContent = !T.sound ? "Sound off · this phone is a remote" : armed() ? "Sound on · this phone is the horn" : "Sound on · tap here to arm the horn";
+    sb_.className = "tsound" + (!T.sound ? "" : armed() ? " on" : " need");
   }
-  async function wake(on) {
-    try { if (on && navigator.wakeLock) T.lock = await navigator.wakeLock.request("screen"); else if (!on && T.lock) { await T.lock.release(); T.lock = null; } } catch (e) {}
-  }
-  function pauseTimer() { clearInterval(T.tick); T.tick = null; stopCues(); wake(false); paintTimer(); }
-  async function startTimer() {
-    if (T.left <= 0) T.left = T.total;
-    await audioReady();                       // first tap unlocks audio on phones
-    T.endAt = Date.now() + T.left * 1000; cueAll(T.left); wake(true);
+  function stopLocal() { clearInterval(T.tick); T.tick = null; stopCues(); wake(false); }
+  function runLocal(left) {
+    stopLocal(); T.left = left; T.endAt = Date.now() + left * 1000; cueHorn(left); wake(true);
     T.tick = setInterval(() => {
       T.left = (T.endAt - Date.now()) / 1000;
       if (T.left <= 0) { T.left = 0; clearInterval(T.tick); T.tick = null; T.srcs = []; wake(false); }
@@ -196,11 +196,49 @@
     }, 100);
     paintTimer();
   }
-  function setTimer(sec) { pauseTimer(); T.total = T.left = sec; document.querySelectorAll(".tpresets button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.s === sec))); paintTimer(); }
-  document.querySelectorAll(".tpresets button").forEach(b => b.addEventListener("click", () => setTimer(+b.dataset.s)));
-  $("#tGo").addEventListener("click", () => T.tick ? pauseTimer() : startTimer());
-  $("#tReset").addEventListener("click", () => setTimer(T.total));
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && T.tick) wake(true); });
+  function pushTimer(running) {                       // share this phone's action with every other phone
+    const state = { total: T.total, left: Math.max(0, T.left), running, by: DEVICE, seq: Date.now() };
+    sb.from("timer_state").update({ state, updated_at: new Date().toISOString() }).eq("id", 1).then(({ error }) => {
+      if (error) notice("The other phones didn't get that. Check the connection.", "warn");
+    });
+  }
+  function applyTimer(row, initial) {                 // another phone (or the saved state) changed the timer
+    const st = row && row.state; if (!st || (!initial && st.by === DEVICE)) return;
+    T.total = st.total || 60;
+    let left = st.left == null ? T.total : st.left;
+    if (st.running) {
+      if (initial && row.updated_at) left -= (Date.now() - Date.parse(row.updated_at)) / 1000;   // opened mid-countdown
+      if (left > 0) return runLocal(left);
+      left = 0;
+    }
+    stopLocal(); T.left = left; paintTimer();
+  }
+  async function loadTimer() {
+    const { data } = await sb.from("timer_state").select("*").eq("id", 1).maybeSingle();
+    if (data) applyTimer(data, true);
+  }
+  document.querySelectorAll(".tpresets button").forEach(b => b.addEventListener("click", () => {
+    stopLocal(); T.total = T.left = +b.dataset.s; paintTimer(); pushTimer(false);
+  }));
+  $("#tGo").addEventListener("click", async () => {
+    if (T.tick) { stopLocal(); paintTimer(); pushTimer(false); return; }
+    if (T.left <= 0) T.left = T.total;
+    if (T.sound) await audioReady();                  // a tap on the horn phone also arms its sound
+    runLocal(T.left); pushTimer(true);
+  });
+  $("#tReset").addEventListener("click", () => { stopLocal(); T.left = T.total; paintTimer(); pushTimer(false); });
+  $("#tSound").addEventListener("click", async () => {
+    if (T.sound && armed()) T.sound = false; else { T.sound = true; await audioReady(); }
+    try { localStorage.setItem("ac.timerSound", T.sound ? "on" : "off"); } catch (e) {}
+    if (T.tick) cueHorn(T.left); else stopCues();
+    paintTimer();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    if (T.tick) wake(true);
+    if (S.loaded) loadTimer();                        // catch up on anything missed while asleep
+  });
+  paintTimer();
 
   // ---------- data ----------
   async function loadTable(t) {
@@ -222,6 +260,7 @@
         reloadTimers[t] = setTimeout(async () => { await loadTable(t); if (t === "players") await loadTable("player_private"); render(); }, 250);
       });
     }
+    channel.on("postgres_changes", { event: "UPDATE", schema: "public", table: "timer_state" }, (p) => applyTimer(p.new, false));
     channel.subscribe();
   }
   async function startApp() {
@@ -232,7 +271,7 @@
       await loadTable("players");
       if (!S.me) { notice("Your login isn't linked to a roster spot. Ask an admin.", "warn"); }
       await Promise.all(["player_private","events","rsvps","attendance","posts"].map(loadTable));
-      S.loaded = true; render(); liveUpdates();
+      S.loaded = true; render(); liveUpdates(); loadTimer();
     } catch (e) { notice("The team data couldn't load. Check your connection and refresh.", "warn"); }
   }
   function stopApp() {
