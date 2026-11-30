@@ -195,7 +195,7 @@
   }
   async function startApp() {
     document.body.classList.remove("is-login");
-    $("#loginForm").hidden = true; $("#app").hidden = false; $("#tabs").hidden = false; $("#who").hidden = false;
+    $("#loginForm").hidden = true; $("#app").hidden = false; $("#who").hidden = false;
     showView("home");   // every login lands on Home
     try {
       await loadTable("players");
@@ -207,7 +207,7 @@
   function stopApp() {
     if (channel) { sb.removeChannel(channel); channel = null; }
     Object.assign(S, { me: null, players: {}, phones: {}, events: [], rsvps: [], att: [], posts: [], loaded: false });
-    $("#app").hidden = true; $("#tabs").hidden = true; $("#who").hidden = true; $("#loginForm").hidden = false; notice("");
+    $("#app").hidden = true; $("#who").hidden = true; $("#loginForm").hidden = false; notice("");
     document.body.classList.add("is-login");
   }
   sb.auth.onAuthStateChange((evt, session) => {
@@ -329,7 +329,6 @@
     if (!e) box.append(el("div", { class: "empty" }, el("b", { text: "Nothing on the schedule" }), isAdmin() ? "Add the next practice or tournament on the Schedule tab." : "Admins add practices and tournaments on the Schedule tab."));
     else {
       const d = evDate(e), rs = S.rsvps.filter(r => r.event_id === e.id), mine = myRsvp(e.id);
-      const ins = rs.filter(r => r.status === "in").length, outs = rs.filter(r => r.status === "out").length;
       const pend = rsvpPending && rsvpPending.eid === e.id, shown = pend ? "out" : (mine && mine.status);
       // Weather only shows when there is a real forecast (no placeholder when it's too far out or unavailable).
       const wxTile = el("div", { class: "tile", hidden: true });
@@ -351,8 +350,7 @@
           el("div", { class: "tiles" }, wxTile,
             e.type === "practice" ? el("div", { class: "tile paint" }, el("small", { text: "Paint to buy" }),
               el("b", { text: e.paint_cases != null ? e.paint_cases + (e.paint_cases === 1 ? " case" : " cases") : "–" }),
-              el("span", { text: e.paint_cases != null ? "Set by the admins" : "Not set yet" })) : null,
-            el("div", { class: "tile" }, el("small", { text: "Coming" }), el("b", { text: ins + " in" }), el("span", { text: outs + " can't make it" }))),
+              el("span", { text: e.paint_cases != null ? "Set by the admins" : "Not set yet" })) : null),
           mapRow("Field", e.location), mapRow("Stay", e.lodging, e.lodging_url),
           e.notes ? el("div", { class: "notes", text: e.notes }) : null,
           el("div", { class: "rsvp", role: "group", "aria-label": "Your RSVP" },
@@ -377,7 +375,7 @@
     const list = S.events.filter(e => S.filter === "all" || e.type === S.filter);
     const up = list.filter(e => !isPastDay(e)).sort((a, b) => evDate(a) - evDate(b));
     const past = list.filter(isPastDay).sort((a, b) => evDate(b) - evDate(a));
-    $("#nSched").textContent = up.length || "";
+    
     if (!list.length) { box.append(el("div", { class: "empty" }, el("b", { text: "No events yet" }), isAdmin() ? "Use “Add event” for the next practice or tournament." : "Admins add practices and tournaments here.")); return; }
     if (up.length) box.append(el("h2", { text: "Coming up" }), el("div", { class: "grid" }, up.map(e => eventCard(e, false))));
     if (past.length) box.append(el("h2", { text: "Past" }), el("div", { class: "grid" }, past.slice(0, 12).map(e => eventCard(e, true))));
@@ -515,7 +513,7 @@
   // bulletin
   function renderPosts() {
     const box = $("#posts"); box.replaceChildren();
-    $("#nPosts").textContent = S.posts.length || "";
+    
     if (!S.posts.length) { box.append(el("div", { class: "empty" }, el("b", { text: "Nothing posted yet" }), "Post field changes, carpools, paint orders or gear swaps for the team.")); return; }
     const sorted = [...S.posts].sort((a, b) => (b.pinned - a.pinned) || (new Date(b.created_at) - new Date(a.created_at)));
     box.append(el("div", { class: "grid" }, sorted.map(p => {
@@ -641,7 +639,7 @@
   function renderRoster() {
     const box = $("#roster"); box.replaceChildren();
     const ids = rosterIds(), admin = isAdmin();
-    $("#nRoster").textContent = ids.length || "";
+    
     if (!ids.length) { box.append(el("div", { class: "empty" }, el("b", { text: "No one on the roster yet" }), admin ? "Use “Add player” to start the team list." : "Admins add players here.")); return; }
     const upcoming = S.events.filter(e => !isPastDay(e)).map(e => e.id);
     const sorted = [...ids].sort((a, b) => (S.players[a].role === "admin" ? 0 : 1) - (S.players[b].role === "admin" ? 0 : 1) || nameOf(a).localeCompare(nameOf(b)));
