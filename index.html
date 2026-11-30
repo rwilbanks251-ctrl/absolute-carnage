@@ -73,7 +73,7 @@ body:not(.is-login) main{flex:1 0 auto}
 .timer.run .tclock{color:var(--ink)}.timer.last .tclock{color:var(--carnage)}.timer.done .tclock{color:var(--carnage)}
 .tpresets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:420px}
 .tpresets button{font:700 16px var(--f-cond);text-transform:uppercase;letter-spacing:.06em;padding:12px 6px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
-.tpresets button[aria-pressed="true"]{background:var(--band);color:var(--band-ink);border-color:var(--band)}
+.tpresets button[aria-pressed="true"]{border:2px solid var(--orange);color:var(--orange);padding:11px 5px}
 .tctl{display:flex;gap:10px;width:100%;max-width:420px}
 .tctl button{flex:1;font:700 22px var(--f-cond);text-transform:uppercase;letter-spacing:.08em;padding:18px 8px;border-radius:12px;border:0;cursor:pointer}
 .tgo{background:var(--carnage);color:var(--carnage-ink)}.treset{background:var(--surface-2);color:var(--ink)}
@@ -457,8 +457,8 @@ label > input,label > select,label > textarea{font-family:var(--f-body);text-tra
   <div class="dactions"><button type="button" class="btn ghost" id="meOut">Log out</button><div class="spacer"></div><button type="button" class="btn ghost" data-close>Close</button><button type="submit" class="btn" id="meSave">Change password</button></div>
 </form></dialog>
 
-<script src="config.js?v=16"></script>
+<script src="config.js?v=17"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>
