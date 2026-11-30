@@ -80,6 +80,32 @@ body:not(.is-login) main{flex:1 0 auto}
 .tsound{width:100%;max-width:420px;padding:12px;border-radius:10px;border:1px dashed var(--line);background:none;color:var(--muted);font:700 15px var(--f-cond);text-transform:uppercase;letter-spacing:.06em;cursor:pointer}
 .tsound.on{color:var(--green);border:1px solid var(--green)}.tsound.need{color:var(--orange);border:1px solid var(--orange)}
 #home{display:flex;flex-direction:column;gap:14px}
+/* Home on a phone: everything fits on one screen, no scrolling (other tabs scroll as normal) */
+@media (max-width:600px){
+  body.v-home main .wrap{padding-block:10px 8px}
+  body.v-home #home{gap:10px}
+  body.v-home .hero .htop{padding:9px 12px;gap:6px}
+  body.v-home .hero .htitle{font-size:21px}
+  body.v-home .hero .hwhen{font-size:14px}
+  body.v-home .hero .count{font-size:24px}
+  body.v-home .hero .hbody{padding:9px 12px;gap:7px}
+  body.v-home .tiles{grid-template-columns:1fr 1fr;gap:7px}
+  body.v-home .tile{padding:6px 10px}
+  body.v-home .tile b{font-size:18px}
+  body.v-home .tile span{font-size:12px}
+  body.v-home .tile.wx{min-height:0}
+  body.v-home .tile.wx b{font-size:20px}
+  body.v-home .maprow .meta{display:none}
+  body.v-home .notes{font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  body.v-home .empty{padding:12px}
+  body.v-home #home h2{margin:2px 0 -4px}
+  body.v-home .post{padding:9px 12px;gap:5px}
+  body.v-home .ptext{font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  body.v-home .site-foot{padding:0 16px calc(8px + env(safe-area-inset-bottom,0px));gap:6px;margin-top:0}
+  body.v-home .site-foot .footnav{margin:0 auto 4px}
+  body.v-home .site-foot .logo{height:44px}
+  body.v-home .site-foot .who,body.v-home .site-foot #installBtn{display:none}
+}
 #home h2{margin-bottom:-6px}
 body.buzz main .wrap{padding-block:8px 8px}
 nav .navlink{color:var(--orange);font-family:var(--f-cond);font-weight:700;font-size:16px;text-transform:uppercase;letter-spacing:.1em;padding:10px 14px 12px;white-space:nowrap;text-decoration:none;border-bottom:3px solid transparent}
@@ -458,8 +484,8 @@ label > input,label > select,label > textarea{font-family:var(--f-body);text-tra
   <div class="dactions"><button type="button" class="btn ghost" id="meOut">Log out</button><div class="spacer"></div><button type="button" class="btn ghost" data-close>Close</button><button type="submit" class="btn" id="meSave">Change password</button></div>
 </form></dialog>
 
-<script src="config.js?v=18"></script>
+<script src="config.js?v=19"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="app.js?v=18"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>
