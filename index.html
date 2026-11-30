@@ -77,7 +77,8 @@ body:not(.is-login) main{flex:1 0 auto}
 .tctl{display:flex;gap:10px;width:100%;max-width:420px}
 .tctl button{flex:1;font:700 22px var(--f-cond);text-transform:uppercase;letter-spacing:.08em;padding:18px 8px;border-radius:12px;border:0;cursor:pointer}
 .tgo{background:var(--carnage);color:var(--carnage-ink)}.treset{background:var(--surface-2);color:var(--ink)}
-.tnote{max-width:420px}
+.tsound{width:100%;max-width:420px;padding:12px;border-radius:10px;border:1px dashed var(--line);background:none;color:var(--muted);font:700 15px var(--f-cond);text-transform:uppercase;letter-spacing:.06em;cursor:pointer}
+.tsound.on{color:var(--green);border:1px solid var(--green)}.tsound.need{color:var(--orange);border:1px solid var(--orange)}
 #home{display:flex;flex-direction:column;gap:14px}
 #home h2{margin-bottom:-6px}
 body.buzz main .wrap{padding-block:8px 8px}
@@ -337,7 +338,7 @@ label > input,label > select,label > textarea{font-family:var(--f-body);text-tra
             <button type="button" data-s="180">3 min</button><button type="button" data-s="300">5 min</button>
           </div>
           <div class="tctl"><button type="button" class="tgo" id="tGo">Start</button><button type="button" class="treset" id="tReset">Reset</button></div>
-          <div class="meta tnote">"Ten seconds" call, then a beep every second, then the horn at zero. Turn the volume up.</div>
+          <button type="button" class="tsound" id="tSound">Sound on</button>
         </div>
       </section>
 
@@ -457,8 +458,8 @@ label > input,label > select,label > textarea{font-family:var(--f-body);text-tra
   <div class="dactions"><button type="button" class="btn ghost" id="meOut">Log out</button><div class="spacer"></div><button type="button" class="btn ghost" data-close>Close</button><button type="submit" class="btn" id="meSave">Change password</button></div>
 </form></dialog>
 
-<script src="config.js?v=17"></script>
+<script src="config.js?v=18"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="app.js?v=17"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
